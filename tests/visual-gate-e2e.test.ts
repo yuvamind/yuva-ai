@@ -123,6 +123,37 @@ describeE2E('visual gate, end to end', () => {
     },
   });
 
+  it('does not flag a label span inside a real button as a fake button', async () => {
+    // `cursor` is an INHERITED property, so the span inside a correct
+    // <button><span>Label</span></button> computes to `pointer` too. The
+    // div-as-button rule counted it, which flagged every properly-built control
+    // in a codebase -- twelve false positives measured on one real page.
+    await startServer(PAGE.replace(
+      '<button type="button" id="probe">Continue</button>',
+      '<button type="button" id="probe"><span>Continue</span></button>'
+      + '<button type="button" aria-label="Close"><svg width="16" height="16" aria-hidden="true">'
+      + '<path d="M4 4l8 8" stroke="currentColor" fill="none"/></svg></button>',
+    ));
+    config({});
+
+    const result = await runVisualGate(dir);
+    const fakeButtons = (result.findings || []).filter(f => f.rule === 'div-as-button');
+    expect(fakeButtons, 'a span inside a real button is correct markup').toEqual([]);
+  }, 120000);
+
+  it('still flags a div that only LOOKS clickable', async () => {
+    // The other half of the same fix: narrowing the rule must not blunt it.
+    await startServer(PAGE.replace(
+      '<button type="button" id="probe">Continue</button>',
+      '<div style="cursor: pointer">Continue</div>',
+    ));
+    config({});
+
+    const result = await runVisualGate(dir);
+    const fakeButtons = (result.findings || []).filter(f => f.rule === 'div-as-button');
+    expect(fakeButtons.length, 'a bare clickable div is still a defect').toBeGreaterThan(0);
+  }, 120000);
+
   it('renders the page, writes a screenshot, and audits what painted', async () => {
     config({});
     const result = await runVisualGate(dir);

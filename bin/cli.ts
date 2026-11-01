@@ -146,6 +146,21 @@ function showHelp() {
   log('  gates             Run plugin gates (code quality rules)');
   log('  gates list        List available plugin gates\n');
 
+  log('Design (compile a token system instead of hand-writing one):', 'bright');
+  log('  design show       Print the solved palette, write nothing');
+  log('  design init       Compile tokens.css + the contract from a seed');
+  log('                    (--hue 38 --from #c04524 --chroma balanced');
+  log('                     --profile operations --density compact');
+  log('                     --ratio 1.25 --radius soft --no-dark)');
+  log('  design verify     Re-measure tokens.css, detect hand-edits');
+  log('  design preview    Emit a fixture page for `gate visual` to audit\n');
+
+  log('Components (vendored source, not a dependency):', 'bright');
+  log('  ui list           Every component available');
+  log('  ui detect         What would be emitted into this project, and why');
+  log('  ui add <name...>  Emit source + styles + C1-C12 contract + behaviour test');
+  log('                    (--framework --styling --dir --dry-run --force)\n');
+
   log('Cost Tracking:', 'bright');
   log('  cost              Show AI cost summary');
   log('  cost set-budget   Set budget limit (USD)');
@@ -291,6 +306,18 @@ switch (command) {
   case 'gates': {
     const gatesCommand = require('../lib/commands/gates') as typeof import('../lib/commands/gates');
     gatesCommand(subArgs);
+    break;
+  }
+  case 'design': {
+    // rawSubArgs: design parses its own seed flags (--hue, --chroma, --ratio).
+    const designCommand = require('../lib/commands/design') as typeof import('../lib/commands/design');
+    designCommand(rawSubArgs());
+    break;
+  }
+  case 'ui': {
+    // rawSubArgs: ui parses its own --framework / --styling / --dir overrides.
+    const uiCommand = require('../lib/commands/ui') as typeof import('../lib/commands/ui');
+    uiCommand(rawSubArgs());
     break;
   }
   case 'graph': {

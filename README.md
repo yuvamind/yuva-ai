@@ -15,6 +15,8 @@ Yuva AI adds **structure** to AI coding. Instead of your AI guessing about your 
 - **Security Scanning** — Catches hardcoded secrets, vulnerable deps, and config issues before they ship.
 - **Quality Gates** — Enforces lint, typecheck, tests, build, and custom rules. Work isn't "done" until they pass.
 - **Design System + Visual Gate** — A taste standard, a component-contract standard, and a gate that renders your UI in Chromium and audits the *rendered* result: contrast, generic accents, focus rings, accessible names, 200% zoom, axe-core.
+- **Compiled Design Tokens** — `yuva design init` *solves* a token system from one seed instead of asking a model to pick colours. Every ratio is computed by the same function the gate audits with, so six of its nineteen rules cannot fail.
+- **Component Factory** — `yuva ui add` detects your framework and emits vendored source, its stylesheet, its full twelve-section contract and its behaviour tests, all from one spec. The contract cannot drift from the code because neither is the source.
 - **Behaviour Tests (`e2e`)** — Agent-driven tests: state the goal in plain language, an agent drives the app, you assert with locators. Proves keyboard operability and focus restoration, which no screenshot can.
 - **Prompt Enforcement** — Machine-verified rules. If the AI touches protected files, its work is rejected automatically.
 - **Swarm Mode** — Multiple AI workers (executor, tester, reviewer) coordinate through a shared task bus.
@@ -103,6 +105,17 @@ yuva task done <id> --summary "..."
 yuva loop run "add auth with tests"   # Plans, builds, verifies, replans
 yuva loop doctor                      # Which installed AI CLIs work headlessly
 yuva loop stop                        # Stop the loop
+
+# Design system (compiled, not hand-written)
+yuva design show                 # Print the solved palette, write nothing
+yuva design init --from '#2d6a4f'  # Compile tokens.css + the contract
+yuva design verify               # Re-measure tokens.css, detect hand-edits
+yuva design preview              # Fixture page for `gate visual` to audit
+
+# Components (vendored source, not a dependency)
+yuva ui list                     # Every component available
+yuva ui detect                   # What would be emitted here, and the evidence
+yuva ui add button dialog        # Source + styles + C1-C12 contract + tests
 
 # Tokens
 yuva tokens profile              # Frozen vs per-task tokens in a work package
