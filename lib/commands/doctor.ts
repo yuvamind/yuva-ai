@@ -6,6 +6,7 @@ import { NeuralGraph } from '../neural-graph';
 import { detectGates } from '../gate-runner';
 import { BUILTIN_RULES } from '../plugin-gates';
 import { resolvePackagePath } from '../resolve-package';
+import { missingConfigAssets } from '../config-assets';
 import * as P from '../paths';
 
 function doctorCommand() {
@@ -67,6 +68,23 @@ function doctorCommand() {
   } else {
     error('Cannot resolve yuva-ai package path');
     issues++;
+  }
+
+  // Check the standards and templates the agents are told to read by path.
+  // This is an issue, not a warning: the design chain instructs the model to
+  // read `.yuva/standards/designsystem.md` before writing UI, and a missing
+  // file there does not fail loudly — the model skips the read or invents the
+  // standard, and the generic UI the chain exists to prevent ships anyway.
+  if (pkgPath) {
+    const missing = missingConfigAssets(targetDir, path.join(pkgPath, 'template'));
+    if (missing.length === 0) {
+      success('Standards and templates installed');
+    } else {
+      error(`${missing.length} standard(s)/template(s) missing — agents are told to read these by path:`);
+      for (const rel of missing) log(`     ${rel}`, 'red');
+      info('Fix: run "yuva update" (or "yuva init --force")');
+      issues++;
+    }
   }
 
   // Check for local overrides

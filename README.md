@@ -3,7 +3,7 @@
 **[yuvaog.com](https://yuvaog.com/)** | Turn your AI coding tool into a coordinated multi-agent system.
 
 [![npm version](https://img.shields.io/npm/v/yuva-ai.svg)](https://www.npmjs.com/package/yuva-ai)
-[![Tests](https://img.shields.io/badge/tests-805_passing-green.svg)](https://vitest.dev/)
+[![Tests](https://img.shields.io/badge/tests-1000_passing-green.svg)](https://vitest.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue.svg)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -85,7 +85,7 @@ yuva e2e login                   # Sign in to a subscription (no API key)
 yuva e2e status                  # Install, auth, config and gate state
 
 # Agents
-yuva agent list                  # List all 15 agents
+yuva agent list                  # List all 16 built-in agents
 yuva agent show <name>           # Get agent prompt
 yuva agent orchestrate           # Scan project context for AI
 
@@ -201,12 +201,12 @@ runtime half is gitignored.
 
 ```
 .yuva/                COMMIT THIS
-  config.json         tool, model, gate, visual and e2e configuration
-  agents.md           agent index
-  prompts/            your custom agent prompts
-  standards/          designsystem.md, componentcontracts.md, frontendstandards.md
-  templates/          tokens.css, design-contract.json, component-contract.md, e2e.config.ts
-  gates/              your custom quality gates
+  config.json         created by init - tool, model, gate, visual and e2e configuration
+  agents.md           created by init - agent index
+  standards/          created by init - designsystem.md, componentcontracts.md, frontendstandards.md
+  templates/          created by init - tokens.css, design-contract.json, component-contract.md, e2e.config.ts
+  prompts/            yours, optional - custom agent prompts that override the packaged ones
+  gates/              yours, optional - custom quality gates
   run/                gitignored - regenerated at runtime
     tasks/            task bus records
     workers/          worker registrations
@@ -222,6 +222,15 @@ workers may not write beneath `.yuva/`: `docs/product-brief.md`,
 `docs/components/<Name>.md` contract per component.
 
 `yuva init` adds a single `.yuva/run/` line to `.gitignore`.
+
+`standards/` and `templates/` are installed by `init` because the agents are
+told to read them *by path* - the design chain instructs the model to read
+`.yuva/standards/designsystem.md` before writing any UI. They are yours to edit
+once installed: `yuva update` adds only what is missing and never overwrites a
+file you changed. `yuva doctor` fails if any of them is absent, because a
+missing standard does not fail loudly on its own - the model skips the read or
+invents the standard, and the generic UI the chain exists to prevent ships
+anyway.
 
 Upgrading from v2.1 or earlier? `yuva upgrade` moves `.aiautomations/` into
 `.yuva/`, relocates runtime state into `.yuva/run/`, and fixes `.gitignore`.
@@ -250,7 +259,7 @@ The package is TypeScript. Source lives in `bin/`, `lib/` and `index.ts`;
 npm install
 npm run build            # tsc -> dist/ (with type declarations)
 npm run typecheck        # strict, tests included
-npm test                 # builds first, then 805 tests
+npm test                 # builds first, then 1000 tests
 npm run lint
 ```
 

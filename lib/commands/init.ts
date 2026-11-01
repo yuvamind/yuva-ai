@@ -9,6 +9,7 @@ import { getLLMConfig, LLM_CONFIGS } from '../llm-adapters';
 import { generateNativeConfig, generateAllNativeConfigs, updateGitignore } from '../native-configs';
 import { GraphBuilder } from '../graph-builder';
 import { confirm, select } from '../prompt-utils';
+import { installConfigAssets, bundledConfigAssets } from '../config-assets';
 import * as P from '../paths';
 
 interface InitOptions {
@@ -98,6 +99,10 @@ async function initCommand(options: InitOptions = {}) {
     log('   AGENTS.md (orchestrator)');
     log('   .yuva/config.json');
     log('   .yuva/agents.md (agent index)');
+    const wouldInstall = bundledConfigAssets(targetDir, path.join(pkgPath, 'template'));
+    if (wouldInstall.length > 0) {
+      log(`   ${wouldInstall.length} standards + templates (.yuva/standards/, .yuva/templates/)`);
+    }
     if (all) {
       log('   Native configs for ALL supported tools');
     } else if (selectedTool) {
@@ -146,7 +151,13 @@ async function initCommand(options: InitOptions = {}) {
       createdFiles.push('.yuva/agents.md');
     }
 
-    // 4. Generate native configs
+    // 4. Install the standards and templates the agents are told to read.
+    //    The design chain names these by path (.yuva/standards/designsystem.md),
+    //    so without them on disk the instruction points at nothing.
+    const assets = installConfigAssets(targetDir, templatePath, { force });
+    createdFiles.push(...assets);
+
+    // 5. Generate native configs
     if (all) {
       const result = generateAllNativeConfigs(targetDir);
       createdFiles.push(...result.files);
@@ -156,11 +167,11 @@ async function initCommand(options: InitOptions = {}) {
       createdFiles.push(...files);
     }
 
-    // 5. Update .gitignore
+    // 6. Update .gitignore
     updateGitignore(targetDir);
     createdFiles.push('.gitignore (updated)');
 
-    // 6. Build neural graph (auto-scan the codebase)
+    // 7. Build neural graph (auto-scan the codebase)
     try {
       const builder = new GraphBuilder(targetDir);
       const graphResult = builder.build();
