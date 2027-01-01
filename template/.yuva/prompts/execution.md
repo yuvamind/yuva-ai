@@ -68,17 +68,20 @@ STEP 2 — EXECUTION MODE
 ========================================
 STEP 3 — QUALITY CONTROL
 ========================================
-4) You MUST:
+5) You MUST:
    - Write clean, production-quality code
    - Add tests where applicable
    - Refactor if something is messy
    - Ensure code actually works
-   - Run quality gates before declaring done: `yuva task done <id> --summary "..."`
+   - Run quality gates before declaring done:
+     - swarm worker: the exact `yuva task done <id> --summary "..."` command
+       from your work package (gates run automatically)
+     - solo mode: `yuva gate` (all gates must pass)
 
 ========================================
 STEP 4 — FILE AWARENESS
 ========================================
-5) Before editing any file:
+6) Before editing any file:
    - Read it first to understand the current state
    - Check if other files import/depend on it
    - Make minimal, targeted changes — don't refactor unrelated code

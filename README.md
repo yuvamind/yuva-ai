@@ -19,7 +19,7 @@ Yuva AI adds **structure** to AI coding. Instead of your AI guessing about your 
 - **Component Factory** — `yuva ui add` detects your framework and emits vendored source, its stylesheet, its full twelve-section contract and its behaviour tests, all from one spec. The contract cannot drift from the code because neither is the source.
 - **Behaviour Tests (`e2e`)** — Agent-driven tests: state the goal in plain language, an agent drives the app, you assert with locators. Proves keyboard operability and focus restoration, which no screenshot can.
 - **Prompt Enforcement** — Machine-verified rules. If the AI touches protected files, its work is rejected automatically.
-- **Swarm Mode** — Multiple AI workers (executor, tester, reviewer) coordinate through a shared task bus.
+- **Swarm Mode** — Multiple AI workers (executor, tester, reviewer, security, debugger — plus design, e2e and visualqa for UI goals) coordinate through a shared task bus.
 - **Loop Engine** — Fully autonomous: AI plans tasks, workers build, gates verify, AI reviews and replans.
 - **Token Optimizer + Cost Tracking** — Orders work packages for prompt caching, finds cache-breakers, projects and records spend.
 - **Session Persistence** — Never lose context between conversations. Auto-saves after every command.
@@ -85,14 +85,14 @@ yuva e2e login                   # Sign in to a subscription (no API key)
 yuva e2e status                  # Install, auth, config and gate state
 
 # Agents
-yuva agent list                  # List all 16 built-in agents
+yuva agent list                  # List the 15 built-in agents (+ the internal orchestrator)
 yuva agent show <name>           # Get agent prompt
 yuva agent orchestrate           # Scan project context for AI
 
 # Swarm (multi-worker)
 yuva swarm init                  # Create task bus
 yuva swarm plan "build auth"     # Break goal into tasks
-yuva swarm spawn                 # Open worker terminals
+yuva swarm spawn                 # Print worker commands (--open opens terminals)
 yuva swarm start                 # Orchestrator dashboard
 yuva swarm status                # One-shot snapshot
 yuva swarm unstick               # Release stuck task claims (--all to force)
@@ -238,11 +238,13 @@ Until you run it, the old locations keep working.
 
 ## Protected Files
 
-These files are **never** modifiable by AI workers:
+These files are **never** modifiable by AI workers (the canonical list is
+`PROTECTED_PATTERNS` in `lib/prompt-enforcer.ts`):
 
 ```
-.yuva/  .session/  .aiautomations/  AGENTS.md  CLAUDE.md
-.claude/  .cursor/  package-lock.json  yarn.lock
+.yuva/  .session/  .aiautomations/  AGENTS.md  CLAUDE.md  GEMINI.md
+.claude/  .cursor/  .windsurfrules  .github/copilot-instructions.md
+package-lock.json  yarn.lock  pnpm-lock.yaml
 ```
 
 If the AI touches any of these, its task is automatically rejected. The

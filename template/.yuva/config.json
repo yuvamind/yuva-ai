@@ -1,8 +1,7 @@
 {
-  "llm": "claude",
-  "theme": "default",
+  "tool": "claude",
+  "mode": "swarm",
   "telemetry": false,
-  "autoUpdate": true,
   "sessionPersistence": true,
   "verbose": false
 }

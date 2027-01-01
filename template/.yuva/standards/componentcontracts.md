@@ -754,8 +754,8 @@ Honest accounting, so this file does not claim authority it lacks:
 | Double-submit blocked while pending | `yuva e2e` | automated **when the behaviour suite is set up** |
 | Whether the reflowed 200%-zoom layout is still *usable* | — | **review only** |
 
-The `yuva e2e` rows need a behaviour suite (`npm install -D e2e`, then
-`yuva e2e init`), and they are deliberately a **separate command** rather than
+The `yuva e2e` rows need a behaviour suite (`npm install -D e2e @e2e-dev/web`,
+then `yuva e2e init`), and they are deliberately a **separate command** rather than
 part of `yuva gate`: an agent step calls a model the first time and whenever the
 app changes, so a gate that ran them silently would spend money on every build.
 Opt in with `{ "e2e": { "gate": true } }` once that trade is understood. Those
@@ -787,9 +787,8 @@ re-arguing.
 ## 14. References
 
 - `designsystem.md` — the taste layer; §1.0 product brief, §8 the five states
-- `frontendstandards.md` — file layout and code organisation
-- `frontendstandards.md` — code organisation, and the general testing policy
-  that section 10 of this file specialises
+- `frontendstandards.md` — file layout and code organisation, and the general
+  testing policy that section 10 of this file specialises
 - `docs/product-brief.md` — the product definition contracts serve
 - `docs/components/<Name>.md` — one contract per component
 - `yuva gate visual` — what is actually enforced today

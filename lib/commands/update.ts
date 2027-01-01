@@ -45,7 +45,7 @@ function updateCommand(options: UpdateOptions = {}) {
   // Read current config
   const configPath = P.configFile(targetDir);
   const config = readJSON(configPath);
-  const currentTool = config ? config.tool : null;
+  const currentTool = config ? (config.tool || config.llm) : null;
   const currentVersion = config ? config.version : 'unknown';
 
   info(`Current version: ${currentVersion}`);

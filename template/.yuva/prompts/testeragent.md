@@ -64,7 +64,10 @@ STEP 5 — QUALITY GATES
 ========================================
 7) After your work, run the quality gates:
 ```bash
+# swarm worker: the exact command from your work package
 yuva task done <id> --summary "what you tested"
+# solo mode (no task id):
+yuva gate
 ```
 
 ========================================

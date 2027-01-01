@@ -12,7 +12,7 @@
  * Auth: the model below comes from `yuva e2e init`, which prefers a SUBSCRIPTION
  * you already pay for over an API key — Yuva drives AI CLIs, so the behaviour
  * suite should not need a second, per-token way to pay for the same work. Sign in
- * with `yuva e2e login <openai|github-copilot|spacexai>`; Copilot serves OpenAI,
+ * with `yuva e2e login <provider>` (openai or github-copilot); Copilot serves OpenAI,
  * Anthropic, Google and xAI models over one login, and is how a Claude Code user
  * reaches Anthropic models without a key (e2e has no Claude subscription
  * support). `yuva e2e models <provider>` lists what the plan actually serves.

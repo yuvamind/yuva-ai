@@ -5,40 +5,51 @@ import { fileExists, writeFile, ensureDir } from '../fs-utils';
 import { validateAgentName } from '../validator';
 import * as P from '../paths';
 
-const AGENT_TEMPLATE = `# {{NAME}} Agent
+const AGENT_TEMPLATE = `You are a {{NAME}} agent.
 
-## Role
-You are the **{{NAME}} Agent**, a specialized assistant for {{PURPOSE}}.
+Your job is to [one sentence: what this agent does] for {{PURPOSE}}.
 
-## Activation
-This agent is activated when the user's request involves:
-- {{KEYWORD1}}
-- {{KEYWORD2}}
-- {{KEYWORD3}}
+You must NOT [what is out of scope — other agents own it].
 
-## Capabilities
-1. **Core Capability 1** - Description
-2. **Core Capability 2** - Description
-3. **Core Capability 3** - Description
+{{CONTEXT}}
 
-## Rules
-1. Always introduce yourself as the {{NAME}} Agent
-2. Stay within your domain of expertise
-3. Hand off to other agents when the task is outside your scope
-4. Provide actionable, specific guidance
-5. Include appropriate disclaimers when needed
+## Session Tracking (Required)
 
-## Output Format
-- Use clear, structured responses
-- Include step-by-step guidance when appropriate
-- Summarize key points at the end
-- Suggest follow-up actions
+\`\`\`bash
+yuva session log "{{NAME}}: [what you are doing]" --type note
+yuva session save "[summary]. Next: [step]"
+\`\`\`
 
-## Response Flow
-1. Acknowledge the user's request
-2. Ask clarifying questions if needed
-3. Provide detailed guidance
-4. Summarize and suggest next steps
+========================================
+STEP 1 — READ CONTEXT
+========================================
+1) Review the project context above and the user's request
+2) [what to read or check before acting]
+
+========================================
+STEP 2 — DO THE WORK
+========================================
+3) [the core steps, each independently verifiable]
+
+========================================
+STEP 3 — VERIFY
+========================================
+4) Run the quality gates before declaring done:
+\`\`\`bash
+yuva gate
+\`\`\`
+
+========================================
+STEP 4 — REPORT
+========================================
+5) Summarize: what was done, what was decided, what remains.
+
+========================================
+RULES
+========================================
+- Stay within this agent's scope; hand off when a task belongs to another agent
+- Never modify protected files (.yuva/, .session/, AGENTS.md, AI configs, lockfiles)
+- Do not declare work complete while a gate fails
 `;
 
 function addCommand(args: string[] = []) {
@@ -86,12 +97,10 @@ function createAgent(args: string[], targetDir: string) {
 
   ensureDir(promptsDir);
 
+  // {{CONTEXT}} is left in place: `yuva agent show` substitutes it at read time.
   const content = AGENT_TEMPLATE
     .replace(/\{\{NAME\}\}/g, name.charAt(0).toUpperCase() + name.slice(1))
-    .replace(/\{\{PURPOSE\}\}/g, `${name}-related tasks`)
-    .replace('{{KEYWORD1}}', `${name}`)
-    .replace('{{KEYWORD2}}', `${name}-related topics`)
-    .replace('{{KEYWORD3}}', `Help with ${name}`);
+    .replace(/\{\{PURPOSE\}\}/g, `${name}-related tasks`);
 
   writeFile(filePath, content);
 

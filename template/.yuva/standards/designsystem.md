@@ -132,22 +132,25 @@ the layout than every rule in section 5.
 
 ### 1.1 The visual brief
 
-Then produce `docs/design-brief.md` answering all eight. Sections are numbered
-`B1`-`B8` so a cross-reference from another file cannot be mistaken for a section
-of this standard:
+Then produce `docs/design-brief.md` answering all eight. Two namespaces, so a
+cross-reference cannot land in the wrong place: the QUESTIONS below are
+`Q1`-`Q8`; the brief FILE's sections are `B1`-`B8` (B1 Direction — which
+records all eight answers — then B2 Color, B3 Typography, B4 Spacing & Layout,
+B5 Depth, B6 Motion, B7 Component Inventory, B8 Rejected Alternatives, per the
+Design agent's template):
 
 | # | Question | Bad answer | Good answer |
 |---|----------|-----------|-------------|
-| B1 | **Reference points** - 2-3 real products this should feel adjacent to | "modern and clean" | "Linear's density, Stripe's typographic restraint" |
-| B2 | **One adjective** you are optimising for | "professional" | "precise" / "warm" / "editorial" / "brutal" |
-| B3 | **Who** uses it, in what state of mind | "users" | "ops staff scanning 200 rows at 7am, tired" |
-| B4 | **Density** - comfortable, compact, or spacious | unstated | "compact: 32px rows, 13px body" |
-| B5 | **Dominant surface** - light, dark, or tinted | unstated | "dark, `oklch(0.18 0.01 260)` base" |
-| B6 | **Accent strategy** - one hue, duo, or neutral+signal | unstated | "neutral UI, single amber signal for state" |
-| B7 | **Type personality** - what the headline font says | unstated | "geometric sans headline, humanist body" |
-| B8 | **The one memorable thing** a user would describe to a friend | none | "the sidebar collapses into an icon rail with spring" |
+| Q1 | **Reference points** - 2-3 real products this should feel adjacent to | "modern and clean" | "Linear's density, Stripe's typographic restraint" |
+| Q2 | **One adjective** you are optimising for | "professional" | "precise" / "warm" / "editorial" / "brutal" |
+| Q3 | **Who** uses it, in what state of mind | "users" | "ops staff scanning 200 rows at 7am, tired" |
+| Q4 | **Density** - comfortable, compact, or spacious | unstated | "compact: 32px rows, 13px body" |
+| Q5 | **Dominant surface** - light, dark, or tinted | unstated | "dark, `oklch(0.18 0.01 260)` base" |
+| Q6 | **Accent strategy** - one hue, duo, or neutral+signal | unstated | "neutral UI, single amber signal for state" |
+| Q7 | **Type personality** - what the headline font says | unstated | "geometric sans headline, humanist body" |
+| Q8 | **The one memorable thing** a user would describe to a friend | none | "the sidebar collapses into an icon rail with spring" |
 
-If the user has not given you enough to answer B1, B2, B5 or B8 - **ask**.
+If the user has not given you enough to answer Q1, Q2, Q5 or Q8 - **ask**.
 Three questions up front beats three rounds of "make it look better."
 
 ---
@@ -648,8 +651,9 @@ zone; a spring-collapsing sidebar; numbers that count up on reveal; a hand-drawn
 underline on the key heading; a scroll-linked progress indicator; an
 unexpectedly beautiful empty state.
 
-Name it in the design brief (B8). Build it **last**, after the workflow
-works — and only if it emerges from what the product actually does.
+Name it in the design brief (the Q8 answer, on B1 Direction's signature-detail
+line). Build it **last**, after the workflow works — and only if it emerges
+from what the product actually does.
 
 The best signature details are behaviours, not ornaments: a queue that shows you
 exactly where your job sits, a diff that highlights the one line you care about,

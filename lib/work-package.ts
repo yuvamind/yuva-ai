@@ -4,7 +4,8 @@ import { fileExists, readFile } from './fs-utils';
 import { detectGates } from './gate-runner';
 import { injectContext } from './prompt-engine';
 import { analyzeCodebase, formatAnalysis } from './code-analyzer';
-import { PromptEnforcer } from './prompt-enforcer';
+import { PromptEnforcer, PROTECTED_FILES_PROSE } from './prompt-enforcer';
+import { SWARM_ROLES } from './agent-manifest';
 import type { TaskRecord } from './task-bus';
 import { NeuralGraph } from './neural-graph';
 import { debug } from './debug';
@@ -16,29 +17,10 @@ export interface RoleSpec {
   description: string;
 }
 
-// Role → agent prompt that is force-fed to the worker.
-const ROLES: Record<string, RoleSpec> = {
-  executor: {
-    agentFile: 'execution.md',
-    description: 'Implement code step-by-step following the plan',
-  },
-  tester: {
-    agentFile: 'testeragent.md',
-    description: 'Write and run tests, QA',
-  },
-  reviewer: {
-    agentFile: 'revieweragent.md',
-    description: 'Code quality audits and review',
-  },
-  security: {
-    agentFile: 'securityagent.md',
-    description: 'Security vulnerability analysis',
-  },
-  debugger: {
-    agentFile: 'debuggeragent.md',
-    description: 'Bug investigation and fixing',
-  },
-};
+// Role → agent prompt that is force-fed to the worker. Derived from the one
+// agent manifest: every agent with a `swarmRole` (including the design chain's
+// design / e2e / visualqa) can be a swarm task, and nothing else can.
+const ROLES: Record<string, RoleSpec> = { ...SWARM_ROLES };
 
 // Resolve a template file with the same precedence as `yuva agent show`:
 // local .yuva override first (falling back to a legacy .aiautomations
@@ -117,8 +99,7 @@ function buildWorkPackage(task: WorkPackageTask, targetDir: string): string {
   lines.push('Do NOT declare the task complete in any other way.');
   lines.push('');
   lines.push('### PROTECTED FILES - NEVER delete, move, or empty these:');
-  lines.push('`.yuva/`, `.session/`, `.aiautomations/`, `AGENTS.md`, `CLAUDE.md`,');
-  lines.push('`GEMINI.md`, `.claude/`, `.cursor/`, and any other AI config files.');
+  lines.push(`${PROTECTED_FILES_PROSE}, and any other AI config files.`);
   lines.push('Never run `yuva swarm clear` or `yuva session clear`. These belong to');
   lines.push('the orchestration system, not to your task. Work ONLY inside the');
   lines.push('current project directory - never another path or a copy.');

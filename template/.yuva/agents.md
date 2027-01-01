@@ -22,7 +22,11 @@
 
 These agents are read from the installed yuva-ai package. To see the full prompt for any agent, run the command above.
 
-Custom agents can be added locally in `.yuva/prompts/` — local files always take priority over package agents.
+Custom agents can be added locally in `.yuva/prompts/` — local files always take
+priority over package agents. A custom agent's file MUST be named
+`<name>agent.md` (what `yuva add create <name>` emits); that is how
+`yuva agent show <name>` finds it. To override a BUILT-IN agent instead, use its
+exact packaged filename from the table above (e.g. `planningprompt.md`).
 
 ## Frontend chain
 

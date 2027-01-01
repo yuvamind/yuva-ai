@@ -43,3 +43,6 @@ temp/
 /CLAUDE.md
 # Yuva AI runtime state (task bus, sessions, caches)
 .yuva/run/
+
+# Arena tournament scratch (bracket state, per-agent prompts and solutions)
+.arena/

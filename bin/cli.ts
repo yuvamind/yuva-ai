@@ -115,8 +115,9 @@ function showHelp() {
   log('Swarm (multi-terminal orchestrator/worker mode — DEFAULT for big tasks):', 'bright');
   log('  swarm init        Create the task bus (.yuva/)');
   log('  swarm plan "goal" Print the orchestrator planning brief');
-  log('  swarm spawn       AUTO-OPEN worker terminals in this project dir');
-  log('                    (--roles executor,tester --cli claude --headless)');
+  log('  swarm spawn       Print one worker command per role (you open the terminals)');
+  log('                    (--roles executor,tester --cli claude --headless;');
+  log('                     --open makes yuva open the terminal windows itself)');
   log('  swarm start       Live dashboard: workers, tasks, auto-verification');
   log('  swarm status      One-shot swarm snapshot');
   log('  task add "title"  Add a task (--role executor|tester|reviewer|...)');
@@ -194,7 +195,8 @@ switch (command) {
   }
   case 'agent': {
     const agentCommand = require('../lib/commands/agent') as typeof import('../lib/commands/agent');
-    agentCommand(subArgs);
+    // The generic flag strip above removes --raw; `agent show` needs it.
+    agentCommand(argsWithoutType.includes('--raw') ? [...subArgs, '--raw'] : subArgs);
     break;
   }
   case 'status': {

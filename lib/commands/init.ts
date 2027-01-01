@@ -6,7 +6,7 @@ import { fileExists, ensureDir, writeJSON, writeFile } from '../fs-utils';
 import { resolvePackagePath } from '../resolve-package';
 import { detectTool } from '../detect-tool';
 import { getLLMConfig, LLM_CONFIGS } from '../llm-adapters';
-import { generateNativeConfig, generateAllNativeConfigs, updateGitignore } from '../native-configs';
+import { generateNativeConfig, generateAllNativeConfigs, updateGitignore, getAgentsMdContent } from '../native-configs';
 import { GraphBuilder } from '../graph-builder';
 import { confirm, select } from '../prompt-utils';
 import { installConfigAssets, bundledConfigAssets } from '../config-assets';
@@ -118,13 +118,12 @@ async function initCommand(options: InitOptions = {}) {
   const createdFiles = [];
 
   try {
-    // 1. Copy AGENTS.md from template
+    // 1. Write AGENTS.md from the one per-tool guidance source
+    //    (lib/native-configs.ts getBaseTemplate — template/AGENTS.md is the
+    //    committed rendering of the same content, kept in step by a test).
     const templatePath = path.join(pkgPath, 'template');
-    const agentsMdSrc = path.join(templatePath, 'AGENTS.md');
-    if (fileExists(agentsMdSrc)) {
-      fs.copyFileSync(agentsMdSrc, path.join(targetDir, 'AGENTS.md'));
-      createdFiles.push('AGENTS.md');
-    }
+    writeFile(path.join(targetDir, 'AGENTS.md'), getAgentsMdContent());
+    createdFiles.push('AGENTS.md');
 
     // 2. Create .yuva/config.json
     const configDir = P.configDir(targetDir);

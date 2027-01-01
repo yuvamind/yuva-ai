@@ -7,6 +7,8 @@ import { SessionManager } from '../session-manager';
 import * as P from '../paths';
 import { execFileSync } from 'child_process';
 import { TaskBus } from '../task-bus';
+import { AGENT_FILES, AGENT_DESCRIPTIONS as MANIFEST_DESCRIPTIONS } from '../agent-manifest';
+import { injectContext } from '../prompt-engine';
 
 /** What `yuva agent context` reports about the project; the optional fields are filled in later. */
 interface AgentContext {
@@ -23,49 +25,20 @@ interface AgentContext {
   [key: string]: unknown;
 }
 
-// Map short names to file names
-const AGENT_MAP = {
-  'existingcode': 'existingcodeagent.md',
-  'requirements': 'requirementsagent.md',
-  'riskassessment': 'riskassessmentagent.md',
-  'design': 'designagent.md',
-  'planning': 'planningprompt.md',
-  'execution': 'execution.md',
-  'continuity': 'continuityagent.md',
-  'tester': 'testeragent.md',
-  'e2e': 'e2eagent.md',
-  'visualqa': 'visualqaagent.md',
-  'reviewer': 'revieweragent.md',
-  'security': 'securityagent.md',
-  'debugger': 'debuggeragent.md',
-  'refactor': 'refactoragent.md',
-  'statemanager': 'statemanageragent.md',
-  'orchestrator': 'orchestrator.md',
-};
-
-const AGENT_DESCRIPTIONS = {
-  'existingcode': 'Analyze existing codebase before making changes',
-  'requirements': 'Gather and clarify project requirements',
-  'riskassessment': 'Identify risks before development',
-  'design': 'Make design decisions and emit the design system (before planning)',
-  'planning': 'Design architecture and create implementation plans',
-  'execution': 'Implement code step-by-step following the plan',
-  'continuity': 'Resume work from last session state',
-  'tester': 'Write and run tests, QA',
-  'e2e': 'Write agent-driven behaviour tests (keyboard, focus, states)',
-  'visualqa': 'Screenshot the UI and audit it against the design standard',
-  'reviewer': 'Code quality audits and review',
-  'security': 'Security vulnerability analysis',
-  'debugger': 'Bug investigation and fixing',
-  'refactor': 'Code improvement and cleanup',
-  'statemanager': 'Update session and project state files',
-};
+// Both registries derive from the single agent manifest; the names here are
+// kept as local aliases because tests and older code read them by these names.
+const AGENT_MAP: Readonly<Record<string, string>> = AGENT_FILES;
+const AGENT_DESCRIPTIONS: Readonly<Record<string, string>> = MANIFEST_DESCRIPTIONS;
 
 function agentCommand(args: string[] = []) {
   const action = args[0];
 
   switch (action) {
-    case 'show': return showAgent(args[1]);
+    case 'show': {
+      const rest = args.slice(1);
+      const raw = rest.includes('--raw');
+      return showAgent(rest.filter(a => a !== '--raw')[0], { raw });
+    }
     case 'list': return listAgents();
     case 'orchestrate': return orchestrate();
     default: showAgentHelp();
@@ -85,7 +58,7 @@ function showAgentHelp() {
   log('');
 }
 
-function showAgent(name: string) {
+function showAgent(name: string, { raw = false } = {}) {
   if (!name) {
     error('Agent name required. Run "yuva agent list" to see options.');
     process.exitCode = 1;
@@ -94,12 +67,29 @@ function showAgent(name: string) {
 
   const targetDir = process.cwd();
 
+  // Prompts carry a {{CONTEXT}} placeholder. The swarm path substitutes it in
+  // the work package; this solo path substitutes it here, so an AI that runs
+  // `yuva agent show <name>` gets real project state instead of a literal
+  // token and a reference to "the context above" that never arrived.
+  const emit = (prompt: string) => {
+    if (raw) {
+      process.stdout.write(prompt);
+      return;
+    }
+    try {
+      process.stdout.write(injectContext(prompt, targetDir).prompt);
+    } catch {
+      // A failed scan must not hide the prompt itself.
+      process.stdout.write(prompt);
+    }
+  };
+
   // 1. Check local override first
   const localFile = (AGENT_MAP as Record<string, string | undefined>)[name];
   if (localFile) {
     const localPath = path.join(P.promptsDir(targetDir), localFile);
     if (fileExists(localPath)) {
-      process.stdout.write(readFile(localPath)!);
+      emit(readFile(localPath)!);
       return;
     }
   }
@@ -107,7 +97,7 @@ function showAgent(name: string) {
   // 2. Check custom local agents
   const customPath = path.join(P.promptsDir(targetDir), `${name}agent.md`);
   if (fileExists(customPath)) {
-    process.stdout.write(readFile(customPath)!);
+    emit(readFile(customPath)!);
     return;
   }
 
@@ -131,7 +121,7 @@ function showAgent(name: string) {
     return;
   }
 
-  process.stdout.write(readFile(agentPath)!);
+  emit(readFile(agentPath)!);
 }
 
 function listAgents() {
@@ -162,7 +152,9 @@ function listAgents() {
     }
   }
 
-  log(`\nTotal: ${Object.keys(AGENT_MAP).length} built-in agents\n`);
+  const hiddenCount = Object.keys(AGENT_MAP).length - Object.keys(AGENT_DESCRIPTIONS).length;
+  log(`\nTotal: ${Object.keys(AGENT_DESCRIPTIONS).length} built-in agents` +
+    (hiddenCount > 0 ? ` (+${hiddenCount} internal: orchestrator)` : '') + '\n');
 }
 
 function orchestrate() {
@@ -253,7 +245,8 @@ function orchestrate() {
   if (fileExists(configPath)) {
     try {
       const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-      result.tool = config.tool || 'unknown';
+      // `tool` is what init writes; `llm` is what older `yuva llm use` wrote.
+      result.tool = config.tool || config.llm || 'unknown';
     } catch {}
   }
 
@@ -291,7 +284,7 @@ function orchestrate() {
       active: false,
       isDefault: mode === 'swarm',
       instruction: mode === 'swarm'
-        ? 'DEFAULT FLOW for any multi-step task: 1) yuva swarm init  2) yuva swarm plan "<goal>"  3) yuva task add ... (executor + tester + reviewer tasks with --deps)  4) yuva swarm spawn (auto-opens worker terminals in THIS directory)  5) yuva swarm start (this terminal orchestrates). Use solo mode only for trivial single-file changes or if the user asks.'
+        ? 'DEFAULT FLOW for any multi-step task: 1) yuva swarm init  2) yuva swarm plan "<goal>"  3) yuva task add ... (executor + tester + reviewer tasks with --deps)  4) yuva swarm spawn (prints one worker command per role — show them to the user, who opens the terminals; NEVER pass --open yourself)  5) yuva swarm start (this terminal orchestrates). Use solo mode only for trivial single-file changes or if the user asks.'
         : 'Solo mode configured. Use swarm commands only if the user asks.',
     };
   }

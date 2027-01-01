@@ -85,6 +85,9 @@ function useLLM(llmId: string) {
 
   const configPath = P.configFile(process.cwd());
   const config = readJSON(configPath) || {};
+  // `tool` is the key everything reads (orchestrate, swarm, loop, doctor);
+  // `llm` is kept for configs written by older versions.
+  config.tool = llmId;
   config.llm = llmId;
   config.llmConfig = configData.configFile;
   writeJSON(configPath, config);

@@ -32,8 +32,9 @@ function showSwarmHelp() {
   log('Orchestrator terminal:', 'bright');
   log('  swarm init            Create the task bus (.yuva/)');
   log('  swarm plan "goal"     Print the planning brief (break goal into tasks)');
-  log('  swarm spawn           AUTO-OPEN worker terminals in this project dir');
-  log('                        (--roles executor,tester --cli claude --headless)');
+  log('  swarm spawn           Print one worker command per role (you open the terminals)');
+  log('                        (--roles executor,tester --cli claude --headless;');
+  log('                         --open makes yuva open the terminal windows itself)');
   log('  swarm start           Live dashboard: workers, tasks, auto-verification');
   log('  swarm status          One-shot status snapshot');
   log('  swarm unstick [id]    Release stuck claims (--all forces every claim)');
@@ -88,11 +89,20 @@ ${goal}
 ${roleList}
 3. Sequence quality in: for each meaningful feature, add a tester task and a
    reviewer task that depend on the executor task's id.
-4. Open the worker terminals AUTOMATICALLY (all in this same project dir):
+   **If the goal produces or changes UI**, the chain is fixed and the order is
+   the point: add a \`design\` task FIRST (before any executor task), then make
+   the executor tasks depend on it, and finish with \`e2e\` and \`visualqa\` tasks
+   that depend on everything else. Never let an executor build UI before the
+   design task is done.
+4. Print the worker commands (all for this same project dir):
    \`\`\`bash
    yuva swarm spawn --roles executor,tester,reviewer
    \`\`\`
-   (add \`--cli claude\` or another AI CLI to auto-boot the AI in each window;
+   (UI goals: include the chain roles too, e.g. \`--roles design,executor,tester,reviewer,e2e,visualqa\`)
+   This PRINTS one \`yuva worker boot\` command per role. Show them to the
+   user, who opens the terminals. NEVER pass \`--open\` yourself — opening
+   windows on the user's desktop is the user's decision.
+   (add \`--cli claude\` or another AI CLI to set what each worker boots;
    add \`--headless\` for unattended workers)
 5. Then run \`yuva swarm start\` here to watch progress and auto-verify results.
 
@@ -334,8 +344,12 @@ function swarmUnstick(bus: TaskBus, taskId: string, flags: Flags) {
 }
 
 /**
- * Open worker terminals automatically — every window starts in THIS project
- * directory, so all workers share one codebase and one .yuva/ bus.
+ * Prepare one `yuva worker boot` command per role — every worker runs in THIS
+ * project directory, so all workers share one codebase and one .yuva/ bus.
+ *
+ * By default this PRINTS the commands and opens nothing: popping terminal
+ * windows on the user's desktop is the user's decision, not the AI
+ * orchestrator's. Only an explicit `--open` opens the windows.
  */
 async function swarmSpawn(bus: TaskBus, flags: Flags, targetDir: string) {
   bus.init();
@@ -358,10 +372,30 @@ async function swarmSpawn(bus: TaskBus, flags: Flags, targetDir: string) {
     const config = readJSON(P.configFile(targetDir));
     // String(): the value is already a string at runtime; config is untyped JSON,
     // so without it the assignment cannot narrow `cli` away from null.
-    cli = String((config && (TOOL_CLI as Record<string, string>)[config.tool]) || 'claude');
+    // `tool` is what init/llm write now; `llm` appears in older configs.
+    cli = String((config && (TOOL_CLI as Record<string, string>)[config.tool || config.llm]) || 'claude');
   }
   if (cli.includes('"')) {
     error('--cli must not contain double quotes.');
+    return;
+  }
+
+  const commands = roles.map((role) => {
+    let command = `yuva worker boot --role ${role}`;
+    if (cli) command += ` --cli ${cli}`;
+    if (cli && flags.headless) command += ' --headless';
+    return { role, command };
+  });
+
+  if (!flags.open) {
+    box('Yuva AI - Worker Commands');
+    info(`AI CLI: ${cli}  (override with --cli <command>)`);
+    log('');
+    log('Run each of these in its own terminal, all in this project dir:', 'bright');
+    for (const { command } of commands) log(`  ${command}`);
+    log('');
+    info('Nothing was opened. To have yuva open the terminal windows itself,');
+    info('re-run with --open:  yuva swarm spawn --open');
     return;
   }
 
@@ -373,11 +407,7 @@ async function swarmSpawn(bus: TaskBus, flags: Flags, targetDir: string) {
 
   let opened = 0;
   const failed = [];
-  for (const role of roles) {
-    let command = `yuva worker boot --role ${role}`;
-    if (cli) command += ` --cli ${cli}`;
-    if (cli && flags.headless) command += ' --headless';
-
+  for (const { role, command } of commands) {
     // Await the real launch result — the spawn only reports failure
     // asynchronously, so a fire-and-forget call cannot tell whether a
     // window actually opened.
@@ -405,7 +435,7 @@ async function swarmSpawn(bus: TaskBus, flags: Flags, targetDir: string) {
 }
 
 async function swarmCommand(args: string[] = []) {
-  const { positional, flags } = parseFlags(args, { booleans: ['headless', 'force', 'all'] });
+  const { positional, flags } = parseFlags(args, { booleans: ['headless', 'force', 'all', 'open'] });
   const bus = new TaskBus(process.cwd());
   const targetDir = process.cwd();
   const sub = positional[0];

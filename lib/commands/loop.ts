@@ -46,7 +46,8 @@ function showLoopHelp() {
 // The CLI the project is configured for (null when unset/unknown).
 function configuredCli(targetDir: string) {
   const config = readJSON(P.configFile(targetDir));
-  return (config && (TOOL_CLI as Record<string, string>)[config.tool]) || null;
+  // `tool` is what init/llm write now; `llm` appears in older configs.
+  return (config && (TOOL_CLI as Record<string, string>)[config.tool || config.llm]) || null;
 }
 
 const EVENT_PRINTERS = { success, error, warn, info };

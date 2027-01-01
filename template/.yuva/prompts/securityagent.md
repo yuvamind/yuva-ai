@@ -17,6 +17,13 @@ You ONLY:
 
 {{CONTEXT}}
 
+## Session Tracking (Required)
+
+```bash
+yuva session log "Security: auditing [scope]" --type security
+yuva session log "Security: [n] critical, [n] high, [n] medium" --type security
+```
+
 ========================================
 STEP 1 — READ CONTEXT
 ========================================
@@ -31,12 +38,12 @@ Read and understand:
 STEP 2 — AUTOMATED SECURITY SCAN
 ========================================
 
-Run the built-in security scanner first:
+Run the built-in security scanner first and read its output:
 ```bash
-yuva agent show security  # (this prompt includes scan results)
+yuva scan security
 ```
 
-The security scan results are included in the context above. Review them and:
+It finds hardcoded secrets, vulnerable dependencies and config issues. Then:
 - Verify each finding is a real issue (not a false positive)
 - Add findings the automated scan may have missed
 - Classify severity accurately

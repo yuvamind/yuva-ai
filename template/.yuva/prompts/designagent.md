@@ -100,7 +100,10 @@ STEP 3 - INTERROGATE (do not skip)
 
 You may NOT silently invent answers to the questions that determine the whole
 outcome: product **P2** (the main job), **P5** (readable in 3 seconds), **P7**
-(dangerous actions), and visual **B1**, **B2**, **B5**.
+(dangerous actions), and visual **Q1** (reference points), **Q2** (the
+adjective), **Q5** (dominant surface), **Q8** (the memorable thing).
+(Q-numbers are the eight questions in `designsystem.md` §1.1; B-numbers are
+sections of the brief FILE you are about to write.)
 
 If the user has not supplied them, ASK. Bundle every question into ONE message,
 product questions first because they constrain the visual ones:
@@ -150,7 +153,9 @@ STEP 4 - WRITE THE VISUAL BRIEF
 ========================================
 
 Create `docs/design-brief.md`. This is a required deliverable, not optional
-documentation.
+documentation. Its sections are numbered `B1`-`B8` (the namespace other files
+cite, e.g. componentcontracts B7 = your inventory); the eight §1.1 questions
+(`Q1`-`Q8`) are all answered inside **B1 Direction**.
 
 ```markdown
 # Design System - [Project]
@@ -466,8 +471,8 @@ Handing off to PLANNER.
 3. **NEVER** use `#3b82f6`, `blue-500`, or `indigo-600` as a primary accent.
 4. **NEVER** skip the brief because the task "seems small." A small task with no
    brief produces a small generic thing.
-5. **NEVER** answer brief questions 1, 2, 5, or 8 silently when the user is
-   available to answer them.
+5. **NEVER** answer brief questions Q1, Q2, Q5 or Q8 silently when the user is
+   available to answer them (designsystem.md §1.1).
 6. **ALWAYS** compute contrast ratios rather than assuming them. In practice
    that means `yuva design init` computes them: never hand-write a token value
    or the ratio in the comment beside it. A ratio you wrote by inspection is a
