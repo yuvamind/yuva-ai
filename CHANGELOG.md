@@ -7,7 +7,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.0] - 2027-01-01
+
+### Added
+
+- **Design capability is generative now**: `yuva design init` compiles a
+  token system from the design brief, and `yuva ui add` scaffolds components
+  from their contracts (the component factory).
+- **One agent registry.** `lib/agent-manifest.ts` is the single source for
+  all 16 agents; `agent list`, `list`, the swarm roles and every generated
+  config derive from it, with parity tests so the copies can never drift
+  again. `design`, `e2e` and `visualqa` are real swarm roles, and
+  `yuva swarm plan` orders UI goals design-first, e2e/visualqa-last.
+- **`yuva bench`** — agent-performance KPIs read from the task bus and event
+  log: completion, success, first-pass rate, rejection recovery, lead/exec
+  time, per-role breakdown. `--json --label "run"` emits one JSONL line per
+  run for release-over-release history. The evaluation methodology (paired
+  runs: same AI tool, bare repo vs `yuva init` repo) lives in
+  `docs/eval-plan.md`.
+- `yuva agent show` now injects live project context into the prompt
+  (`{{CONTEXT}}` is substituted in solo mode, not just in swarm work
+  packages); `--raw` prints the unmodified template.
+- `yuva config set` understands dotted keys and JSON values
+  (`yuva config set visual.routes '["/"]'`), and `config reset` preserves
+  identity keys written by init.
+
+### Changed
+
+- **`yuva swarm spawn` no longer opens terminal windows by itself.** It
+  prints one `yuva worker boot` command per role; windows open only with an
+  explicit `--open`, and every AI-facing brief now says never to pass it —
+  opening windows on the user's desktop is the user's decision.
+- `yuva init` generates AGENTS.md from the same single source as every
+  per-tool config (CLAUDE.md, GEMINI.md, Cursor rules, …), so all tools get
+  identical guidance, including the design chain.
+- The configured tool lives under one key, `tool` (`llm` is still read as a
+  fallback); `yuva llm use` now actually changes what swarm and loop boot.
+
 ### Fixed
+
+- `yuva init` installs the standards files the agents are told to read, and
+  fails loudly when they are absent.
+- The security agent now runs `yuva scan security` instead of a circular
+  `agent show security`; Visual QA changes gate settings via
+  `yuva config set visual.*` instead of editing protected `.yuva/` files;
+  the design-brief question/section numbering collision (Q1–Q8 vs B1–B8) is
+  resolved; the existing-code agent actually writes
+  `docs/architecture-constraints.md`; the planner owns `docs/planning.md`,
+  Tier-2 contracts and the greenfield stack decision; Cursor's code rule
+  loads `execution` instead of the write-forbidden `reviewer`; the Ollama
+  fallback points at paths that exist.
 
 #### Terminal output said things that were not true
 

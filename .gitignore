@@ -46,3 +46,6 @@ temp/
 
 # Arena tournament scratch (bracket state, per-agent prompts and solutions)
 .arena/
+
+# ruv-swarm runtime state (never commit)
+.ruv-swarm/

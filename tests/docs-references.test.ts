@@ -225,7 +225,10 @@ describe('every agent named in the docs resolves to a prompt file', () => {
 });
 
 describe('the agent tables stay in step with the manifest', () => {
-  const read = (...p: string[]) => fs.readFileSync(path.join(...p), 'utf8');
+  // Normalize CRLF: on Windows, git's autocrlf materializes the committed
+  // file with \r\n, while getAgentsMdContent() builds \n — the parity being
+  // tested is the text, not the platform's line endings.
+  const read = (...p: string[]) => fs.readFileSync(path.join(...p), 'utf8').replace(/\r\n/g, '\n');
 
   it('template/AGENTS.md is exactly what `yuva init` writes', () => {
     expect(read(TEMPLATE, 'AGENTS.md')).toBe(getAgentsMdContent());
