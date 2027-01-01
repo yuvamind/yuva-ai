@@ -93,7 +93,8 @@ function showHelp() {
   log('Analytics:', 'bright');
   log('  status            Show project status');
   log('  telemetry         Manage usage analytics');
-  log('  analytics         View analytics dashboard\n');
+  log('  analytics         View analytics dashboard');
+  log('  bench             Agent KPIs from the last swarm run (--json --label "name")\n');
 
   log('Quality Gates:', 'bright');
   log('  e2e               Run agent-driven behaviour tests (keyboard, focus, states)');
@@ -273,6 +274,11 @@ switch (command) {
   case 'swarm': {
     const swarmCommand = require('../lib/commands/swarm') as typeof import('../lib/commands/swarm');
     swarmCommand(rawSubArgs());
+    break;
+  }
+  case 'bench': {
+    const benchCommand = require('../lib/commands/bench') as typeof import('../lib/commands/bench');
+    benchCommand(rawSubArgs());
     break;
   }
   case 'worker': {

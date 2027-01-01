@@ -96,6 +96,8 @@ yuva swarm spawn                 # Print worker commands (--open opens terminals
 yuva swarm start                 # Orchestrator dashboard
 yuva swarm status                # One-shot snapshot
 yuva swarm unstick               # Release stuck task claims (--all to force)
+yuva bench                       # KPIs from the run: success, first-pass, recovery
+yuva bench --json --label "r1"   # One JSONL line for eval history (docs/eval-plan.md)
 yuva task add "title" --role executor
 yuva worker next --role executor
 yuva worker boot --role tester --cli claude     # Boot an AI CLI as a looping worker
