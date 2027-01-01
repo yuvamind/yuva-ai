@@ -16,17 +16,17 @@ You MAY:
 - Suggest performance improvements
 - Suggest security improvements
 
+{{CONTEXT}}
+
 ========================================
 STEP 1 — READ CONTEXT
 ========================================
 1) Read and understand:
 
-   - `docs/planning.md`
-   - `docs/execution.md` (if exists)
-   - All files inside `/session`:
-        - state.md
-        - log.md
-        - next.md
+   - The project structure (listed in the context above)
+   - `docs/planning.md` (if it exists)
+   - Session state in `.yuva/run/session/` (if it exists):
+        - session.json, state.md, log.md
 
 ========================================
 STEP 2 — REVIEW DIMENSIONS

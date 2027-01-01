@@ -116,7 +116,8 @@ describe('native-configs', () => {
       generateCursorConfig(tmpDir);
       const content = fs.readFileSync(path.join(tmpDir, '.cursor', 'rules', 'yuva-code.mdc'), 'utf8');
       expect(content).toContain('globs: src/**,lib/**,app/**');
-      expect(content).toContain('yuva agent show reviewer');
+      // execution, not reviewer: reviewer's own prompt forbids writing code
+      expect(content).toContain('yuva agent show execution');
     });
 
     it('should create yuva-testing.mdc scoped to test files', () => {

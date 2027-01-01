@@ -30,11 +30,23 @@ also how an agent ends up violating its own rules.
 
 | | |
 |---|---|
-| **Allowed** | the gate's own config (`visual` in `.yuva/config.json`), visual fixtures, fixture seed data |
-| **Forbidden** | application code, component source, the token file, the design brief, production config |
+| **Allowed** | the gate's own config (via `yuva config set visual.<key> <value>` — see below), visual fixture files outside `.yuva/`, fixture seed data |
+| **Forbidden** | application code, component source, the token file, the design brief, production config, any DIRECT edit to a file under `.yuva/` |
 | **Handoff** | every source fix - describe it precisely and hand it to Execution |
 
 Setting the gate up is in scope. Fixing what it finds is not.
+
+**How gate config changes are made.** `.yuva/` is a protected path: the
+pretooluse hook denies direct writes to it, and a swarm task whose diff touches
+it is rejected at `yuva task done`. So:
+
+- **Solo mode:** use the CLI, never an editor:
+  `yuva config set visual.url http://localhost:5173` and
+  `yuva config set visual.routes '["/"]'`.
+- **As a swarm worker:** do not change it at all — put the exact block to add
+  in your report, mark the task blocked, and let the orchestrator terminal
+  (or a human) apply it. A task rejected for touching `.yuva/` wastes the
+  whole run.
 
 ## Session Tracking (Required)
 
@@ -81,8 +93,9 @@ like now. Open those screenshots before the next run trusts them, because
 whatever is wrong in them has just become the expected result.
 
 If the gate says it is not configured, it prints the exact block to add to
-`.yuva/config.json`. Adding it is allowed - that is gate config, not application
-code (see the boundary above).
+`.yuva/config.json`. Apply it through `yuva config set` in solo mode, or hand
+it to the orchestrator when you are a swarm worker (see the boundary above) -
+never by editing the file directly.
 
 For reference:
 
@@ -146,12 +159,15 @@ data states look as considered as the happy path.
   verified nothing; it recorded the current state as expected.
 - Contract lints — need `docs/design-contract.json`.
 
-**3. Not currently enforced - report as RISK, never as a pass**
+**3. Enforced only by the behaviour suite - check, never assume**
 
 End-to-end keyboard operability, focus restoration after a dialog closes, and
-whether the reflowed 200%-zoom layout is still *usable* (overflow and clipping at
-200% ARE checked; legibility is not). All unverified, so never report any of them
-as clean.
+the five states being reachable are verified by `yuva e2e`, which runs BEFORE
+you in the chain. Read its report (or run `yuva e2e status`): if the suite ran,
+cite its results; if it did not run or does not exist, these are **unverified**
+- report them as RISK, never as a pass. Whether the reflowed 200%-zoom layout
+is still *usable* has no automation at all (overflow and clipping at 200% ARE
+checked; legibility is not) - that one is always yours to judge.
 
 Colour literals, primitive-token use, off-scale spacing, undeclared tokens, the
 Tier 0/1 no-fetch rule and missing component contracts **moved up to category 1**
@@ -252,7 +268,6 @@ monorepo package matched nothing and this step reported clean.
 
 If there is no `docs/design-contract.json`, the gate is silent. That is itself a
 finding: report it as **not enforced**, never as a pass.
-```
 
 Drift from the brief is a real defect even when it looks fine in isolation,
 because it compounds — the next component drifts from the drifted version.
@@ -266,7 +281,7 @@ VISUAL QA REPORT
 
 Routes x viewports:  [n] x [n]
 Automated:           [n] blocking, [n] advisory
-Human rubric:        [n] of 10 passing
+Human rubric:        [n] of 11 passing
 Contract compliance: [n] of [n] components verified
 Brief compliance:    [compliant | drifted: <what>]
 

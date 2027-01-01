@@ -16,7 +16,9 @@ import * as P from './paths';
  * 2. Traverse the graph N hops from those nodes
  * 3. Inject only that subgraph as context
  *
- * This reduces tokens by 60-80% compared to full codebase dumps.
+ * How much this saves depends entirely on the task and the codebase, so no
+ * ratio is claimed here. `yuva graph context "<task>"` prints the subgraph a
+ * given task would actually get, which is the only honest way to find out.
  */
 
 // Node types

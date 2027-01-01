@@ -4,21 +4,13 @@ import { log, box, table } from '../colors';
 import { fileExists } from '../fs-utils';
 import { resolvePackagePath } from '../resolve-package';
 import * as P from '../paths';
+import { visibleAgents, AGENT_FILES } from '../agent-manifest';
 
-const DEV_AGENTS = {
-  'existingcodeagent.md': 'Existing Code Analyzer',
-  'requirementsagent.md': 'Requirements',
-  'riskassessmentagent.md': 'Risk Assessment',
-  'planningprompt.md': 'Planner',
-  'execution.md': 'Execution',
-  'continuityagent.md': 'Continuity',
-  'testeragent.md': 'Tester',
-  'revieweragent.md': 'Reviewer',
-  'securityagent.md': 'Security',
-  'debuggeragent.md': 'Debugger',
-  'refactoragent.md': 'Refactor',
-  'statemanageragent.md': 'State Manager',
-};
+// file -> display name, derived from the one agent manifest so this listing
+// can never fall behind `yuva agent list` again.
+const DEV_AGENTS: Record<string, string> = Object.fromEntries(
+  visibleAgents().map(a => [a.file, a.description]),
+);
 
 function listCommand(options = {}) {
   const targetDir = process.cwd();
@@ -40,14 +32,15 @@ function listCommand(options = {}) {
   }
   table(['', 'Agent', 'File', 'Source'], rows);
 
-  // Check for custom agents
+  // Check for custom agents (anything not in the manifest, hidden agents included)
   if (fileExists(localPrompts)) {
     const allLocal = fs.readdirSync(localPrompts).filter(f => f.endsWith('.md'));
-    const knownFiles = Object.keys(DEV_AGENTS);
-    const custom = allLocal.filter(f => !knownFiles.includes(f) && f !== 'orchestrator.md');
+    const knownFiles = Object.values(AGENT_FILES);
+    const custom = allLocal.filter(f => !knownFiles.includes(f));
     if (custom.length > 0) {
       log('\nCustom Agents:', 'bright');
-      const customRows = custom.map(f => ['\u2705', f.replace('.md', '').replace('agent', ''), f, 'local']);
+      // `<name>agent.md` is the custom-agent convention (yuva add create <name>)
+      const customRows = custom.map(f => ['\u2705', f.replace(/agent\.md$/, '').replace(/\.md$/, ''), f, 'local']);
       table(['', 'Agent', 'File', 'Source'], customRows);
     }
   }

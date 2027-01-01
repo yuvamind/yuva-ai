@@ -100,7 +100,10 @@ STEP 3 - INTERROGATE (do not skip)
 
 You may NOT silently invent answers to the questions that determine the whole
 outcome: product **P2** (the main job), **P5** (readable in 3 seconds), **P7**
-(dangerous actions), and visual **B1**, **B2**, **B5**.
+(dangerous actions), and visual **Q1** (reference points), **Q2** (the
+adjective), **Q5** (dominant surface), **Q8** (the memorable thing).
+(Q-numbers are the eight questions in `designsystem.md` §1.1; B-numbers are
+sections of the brief FILE you are about to write.)
 
 If the user has not supplied them, ASK. Bundle every question into ONE message,
 product questions first because they constrain the visual ones:
@@ -150,7 +153,9 @@ STEP 4 - WRITE THE VISUAL BRIEF
 ========================================
 
 Create `docs/design-brief.md`. This is a required deliverable, not optional
-documentation.
+documentation. Its sections are numbered `B1`-`B8` (the namespace other files
+cite, e.g. componentcontracts B7 = your inventory); the eight §1.1 questions
+(`Q1`-`Q8`) are all answered inside **B1 Direction**.
 
 ```markdown
 # Design System - [Project]
@@ -202,10 +207,27 @@ Section B8 matters more than it looks: it stops the Execution agent from
 STEP 5 - WRITE THE TIER 0/1 CONTRACTS
 ========================================
 
-For every Tier 0 and Tier 1 component in the inventory, write
+**Check what is already generated before writing anything.**
+
+```bash
+yuva ui list                 # components that ship with a spec
+yuva ui detect               # what would be emitted into this project, and why
+yuva ui add button dialog    # source + styles + the full C1-C12 contract + tests
+```
+
+For those, the contract, the implementation, the stylesheet and the behaviour
+tests are all generated from ONE spec, which satisfies the contract-first rule
+more strongly than writing the document by hand does: the two cannot disagree,
+because neither is the source. Do not hand-write a contract for a component the
+registry already covers, and do not hand-write the component either.
+
+For every Tier 0 and Tier 1 component NOT in the registry, write
 `docs/components/<Name>.md` from `.yuva/templates/component-contract.md`.
 All twelve sections. The contract is the SPEC - it exists before the
 implementation, not as documentation of it.
+
+Read a generated contract first and match its depth. "None" and "no change"
+appear in them as explicit claims, which is the standard yours has to meet.
 
 These are design decisions, which is why they are yours and not Execution's:
 the variant set, the state machine, the keyboard contract, and the responsive
@@ -232,33 +254,69 @@ Non-negotiables while writing them:
 STEP 6 - EMIT THE TOKENS
 ========================================
 
-**Start from the shipped starter, do not write it from scratch.**
-`.yuva/templates/tokens.css` is a complete, contrast-verified token system - OKLCH
-ramp, type scale, spacing, layered shadows, easing curves, status colours, chart
-series, syntax colours, and dark mode as a redesign rather than an inversion. A
-page built only from it passes the visual gate with zero findings.
+**DO NOT HAND-WRITE THIS FILE. COMPILE IT.**
 
-Copy it to the project's style directory, then **replace** the hue, chroma and
-type choices with the ones you recorded in the brief. A local
-`.yuva/templates/tokens.css` overrides the packaged one, so a project can ship
-its own starter.
+```bash
+yuva design init --hue <0-359> --chroma <muted|balanced|vivid> \
+                 --profile <operations|marketing|consumer> \
+                 --density <compact|default|comfortable> \
+                 --ratio <1.125-1.333> --radius <sharp|soft|round>
+```
 
-The default destination is `src/styles/tokens.css`. The real path depends on the
-framework (Vite uses `src/styles/`, Next uses `app/` or `styles/`), so **record
-whatever you chose** - the gate, the lints and Visual QA all read the path from
-there rather than assuming it. Shipping the starter's placeholder values
-unchanged defeats the entire point.
+Or, when the brief records a brand colour, derive the hue and chroma from it:
 
-This is the ONLY file in the codebase permitted to contain colour literals.
+```bash
+yuva design init --from '#2d6a4f' --profile operations
+```
 
-Requirements:
-- all colour in `oklch()`
-- complete light palette defined on bare `:root`
-- dark overrides as token-only redefinitions under BOTH
-  `@media (prefers-color-scheme: dark)` guarded with
-  `:root:not([data-theme="light"])` AND `:root[data-theme="dark"]`
-- full type scale, spacing scale, radii, shadows, easing curves, durations
-- `color-scheme: light dark` declared
+Run `yuva design show` first to see the solved palette without writing anything.
+
+**Why a command and not your own judgement.** Every colour value is SOLVED by
+bisection against its real background and then re-measured, by the same function
+`yuva gate visual` uses to audit the rendered page. You cannot compute a WCAG
+ratio from an OKLCH triple by inspection, and the evidence is in the old starter
+file this step used to tell you to copy: its own `--text-subtle` carried the
+comment "4.47:1 - LARGE TEXT ONLY, fails AA for body copy by a hair". A defect,
+preserved in a comment, because nothing computed it.
+
+What the compiler guarantees, so you do not have to check it:
+
+- every text, status, link, chart and syntax colour clears its target against
+  the WORST surface it can sit on, not just against the page ground (in dark
+  mode a raised card is LIGHTER than the ground, so solving against `--bg`
+  alone leaves every badge in a panel failing AA)
+- each status hue gets a solved `-fg` for the label on a filled surface, so a
+  destructive button has a legitimate label token
+- the accent is never a banned generic value, the ground is never pure white or
+  pure black
+- eight font sizes and five radii, both inside the audit's sprawl limits
+- `--link` and `--link-visited` are searched to sit clear of the accent AND all
+  four status hues, so links never read as errors
+- the neutral ramp means the same thing in both modes
+- `box-sizing: border-box`, a visible `:focus-visible` ring, `tabular-nums` on
+  table cells, and a `prefers-reduced-motion` block
+
+The command also writes `docs/design-tokens.json` (the seed plus every measured
+ratio) and updates `docs/design-contract.json` with the token names, which is
+what makes the `design-contract` lint able to tell a primitive from a semantic.
+
+**Record the seed in the design brief, not the values.** The values are
+reproducible from the seed; a brief listing hex codes goes stale the first time
+anyone adjusts the density.
+
+To change the palette, change the seed and recompile. `yuva design verify`
+re-measures the file on disk and reports both drift and any pair that no longer
+holds; it exits non-zero, so it belongs in CI. Hand-editing a compiled token
+file invalidates the ratios in its own comments, which is the one thing the file
+promises.
+
+This is still the ONLY file in the codebase permitted to contain colour literals.
+
+If the compiler warns, READ THE WARNING. It tells you when a hue cannot carry
+the requested chroma at the required contrast, and when your accent is close
+enough to a status hue that the primary action and the error state will look the
+same - a failure no contrast rule can catch, because both colours are perfectly
+legible on their own.
 
 If the project uses Tailwind, ALSO map these tokens into the Tailwind theme so
 utility classes resolve to your tokens rather than Tailwind's defaults. Tailwind
@@ -271,6 +329,13 @@ STEP 7 - EMIT THE DESIGN CONTRACT
 Everything so far is Markdown, which the next agent can reinterpret. Write
 `docs/design-contract.json` from `.yuva/templates/design-contract.json` so the
 parts that must NOT be reinterpreted become machine-readable and checked.
+
+**`yuva design init` has already written the token half of this file** -
+`paths.tokens`, `profile`, `tokens.semantic`, `tokens.primitive` and
+`tokens.scales.spacing` - and it MERGES rather than replaces, so your component
+inventory and `uiSource` globs survive a recompile. Fill in the rest; do not
+retype the token names, because a hand-typed list that drifts from the compiled
+file makes the `undeclared-token` lint fire on correct code.
 
 What it carries, and why each has to be data rather than prose:
 
@@ -406,9 +471,12 @@ Handing off to PLANNER.
 3. **NEVER** use `#3b82f6`, `blue-500`, or `indigo-600` as a primary accent.
 4. **NEVER** skip the brief because the task "seems small." A small task with no
    brief produces a small generic thing.
-5. **NEVER** answer brief questions 1, 2, 5, or 8 silently when the user is
-   available to answer them.
-6. **ALWAYS** compute contrast ratios rather than assuming them.
+5. **NEVER** answer brief questions Q1, Q2, Q5 or Q8 silently when the user is
+   available to answer them (designsystem.md §1.1).
+6. **ALWAYS** compute contrast ratios rather than assuming them. In practice
+   that means `yuva design init` computes them: never hand-write a token value
+   or the ratio in the comment beside it. A ratio you wrote by inspection is a
+   guess wearing the costume of a measurement.
 7. **ALWAYS** record rejected alternatives.
 8. **NEVER** invent a signature flourish to satisfy a checklist. One if the
    product earns it; "none - the clarity is the signature" is a valid and

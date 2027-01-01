@@ -6,6 +6,7 @@ import { fileExists, readJSON, writeJSON } from '../fs-utils';
 import { resolvePackagePath } from '../resolve-package';
 import { getLLMConfig } from '../llm-adapters';
 import { generateNativeConfig, generateAllNativeConfigs, updateGitignore } from '../native-configs';
+import { installConfigAssets } from '../config-assets';
 import * as P from '../paths';
 import upgradeCommand from './upgrade';
 
@@ -44,7 +45,7 @@ function updateCommand(options: UpdateOptions = {}) {
   // Read current config
   const configPath = P.configFile(targetDir);
   const config = readJSON(configPath);
-  const currentTool = config ? config.tool : null;
+  const currentTool = config ? (config.tool || config.llm) : null;
   const currentVersion = config ? config.version : 'unknown';
 
   info(`Current version: ${currentVersion}`);
@@ -98,6 +99,7 @@ function updateCommand(options: UpdateOptions = {}) {
     info('\nDRY RUN - Would update:');
     log('   AGENTS.md');
     log('   .yuva/config.json');
+    log('   .yuva/standards/ + .yuva/templates/ (only files not already present)');
     if (currentTool === 'all') {
       log('   Native configs for ALL tools');
     } else if (currentTool) {
@@ -117,7 +119,15 @@ function updateCommand(options: UpdateOptions = {}) {
     success('Updated AGENTS.md');
   }
 
-  // Step 3: Regenerate native configs
+  // Step 3: Install any standards/templates this project is missing.
+  // This is how a project created by a version that did not install them
+  // heals. Existing files are left alone — they are meant to be edited.
+  const installed = installConfigAssets(targetDir, templatePath);
+  if (installed.length > 0) {
+    success(`Installed ${installed.length} missing standard(s)/template(s) into .yuva/`);
+  }
+
+  // Step 4: Regenerate native configs
   if (currentTool) {
     const llmConfig = getLLMConfig(currentTool);
     const toolName = llmConfig ? llmConfig.name : (currentTool === 'all' ? 'All Tools' : currentTool);
@@ -137,10 +147,10 @@ function updateCommand(options: UpdateOptions = {}) {
     }
   }
 
-  // Step 4: Update gitignore
+  // Step 5: Update gitignore
   updateGitignore(targetDir);
 
-  // Step 5: Update config.json version
+  // Step 6: Update config.json version
   if (config) {
     config.version = newVersion;
     writeJSON(configPath, config);

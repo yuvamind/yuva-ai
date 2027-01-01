@@ -30,6 +30,17 @@ const PROTECTED_PATTERNS = [
   /^pnpm-lock\.yaml$/,
 ];
 
+/**
+ * The same list as PROTECTED_PATTERNS, as prose for prompts and generated
+ * configs. Keep the two in step: this constant exists so AGENTS.md, work
+ * packages and the enforcement section all quote ONE list instead of each
+ * hand-maintaining a drifted copy.
+ */
+const PROTECTED_FILES_PROSE =
+  '`.yuva/` (config + task bus + sessions), `.session/`, `.aiautomations/` (legacy), ' +
+  '`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/`, `.cursor/`, `.windsurfrules`, ' +
+  '`.github/copilot-instructions.md`, and lockfiles (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`)';
+
 // Files that are always safe to modify (whitelist)
 const SAFE_PATTERNS = [
   /^src\//,
@@ -267,12 +278,7 @@ CONSTRAINTS:
     lines.push('');
     lines.push('### 1. Protected Files (NEVER modify)');
     lines.push('The following files/directories are OFF LIMITS:');
-    lines.push('- `.yuva/` — orchestration state');
-    lines.push('- `.session/` — session files');
-    lines.push('- `.yuva/` — agent configs');
-    lines.push('- `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` — AI configs');
-    lines.push('- `.claude/`, `.cursor/`, `.windsurfrules` — tool configs');
-    lines.push('- `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` — lock files');
+    lines.push(`${PROTECTED_FILES_PROSE}.`);
     lines.push('');
     lines.push('If you modify ANY of these, your task will be REJECTED automatically.');
     lines.push('');
@@ -405,4 +411,4 @@ function formatEnforcementResult(result: EnforcementResult): string {
   return lines.join('\n');
 }
 
-export { PromptEnforcer, formatEnforcementResult, PROTECTED_PATTERNS };
+export { PromptEnforcer, formatEnforcementResult, PROTECTED_PATTERNS, PROTECTED_FILES_PROSE };

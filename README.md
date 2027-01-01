@@ -3,7 +3,7 @@
 **[yuvaog.com](https://yuvaog.com/)** | Turn your AI coding tool into a coordinated multi-agent system.
 
 [![npm version](https://img.shields.io/npm/v/yuva-ai.svg)](https://www.npmjs.com/package/yuva-ai)
-[![Tests](https://img.shields.io/badge/tests-805_passing-green.svg)](https://vitest.dev/)
+[![Tests](https://img.shields.io/badge/tests-1000_passing-green.svg)](https://vitest.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue.svg)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -15,9 +15,11 @@ Yuva AI adds **structure** to AI coding. Instead of your AI guessing about your 
 - **Security Scanning** — Catches hardcoded secrets, vulnerable deps, and config issues before they ship.
 - **Quality Gates** — Enforces lint, typecheck, tests, build, and custom rules. Work isn't "done" until they pass.
 - **Design System + Visual Gate** — A taste standard, a component-contract standard, and a gate that renders your UI in Chromium and audits the *rendered* result: contrast, generic accents, focus rings, accessible names, 200% zoom, axe-core.
+- **Compiled Design Tokens** — `yuva design init` *solves* a token system from one seed instead of asking a model to pick colours. Every ratio is computed by the same function the gate audits with, so six of its nineteen rules cannot fail.
+- **Component Factory** — `yuva ui add` detects your framework and emits vendored source, its stylesheet, its full twelve-section contract and its behaviour tests, all from one spec. The contract cannot drift from the code because neither is the source.
 - **Behaviour Tests (`e2e`)** — Agent-driven tests: state the goal in plain language, an agent drives the app, you assert with locators. Proves keyboard operability and focus restoration, which no screenshot can.
 - **Prompt Enforcement** — Machine-verified rules. If the AI touches protected files, its work is rejected automatically.
-- **Swarm Mode** — Multiple AI workers (executor, tester, reviewer) coordinate through a shared task bus.
+- **Swarm Mode** — Multiple AI workers (executor, tester, reviewer, security, debugger — plus design, e2e and visualqa for UI goals) coordinate through a shared task bus.
 - **Loop Engine** — Fully autonomous: AI plans tasks, workers build, gates verify, AI reviews and replans.
 - **Token Optimizer + Cost Tracking** — Orders work packages for prompt caching, finds cache-breakers, projects and records spend.
 - **Session Persistence** — Never lose context between conversations. Auto-saves after every command.
@@ -83,17 +85,19 @@ yuva e2e login                   # Sign in to a subscription (no API key)
 yuva e2e status                  # Install, auth, config and gate state
 
 # Agents
-yuva agent list                  # List all 15 agents
+yuva agent list                  # List the 15 built-in agents (+ the internal orchestrator)
 yuva agent show <name>           # Get agent prompt
 yuva agent orchestrate           # Scan project context for AI
 
 # Swarm (multi-worker)
 yuva swarm init                  # Create task bus
 yuva swarm plan "build auth"     # Break goal into tasks
-yuva swarm spawn                 # Open worker terminals
+yuva swarm spawn                 # Print worker commands (--open opens terminals)
 yuva swarm start                 # Orchestrator dashboard
 yuva swarm status                # One-shot snapshot
 yuva swarm unstick               # Release stuck task claims (--all to force)
+yuva bench                       # KPIs from the run: success, first-pass, recovery
+yuva bench --json --label "r1"   # One JSONL line for eval history (docs/eval-plan.md)
 yuva task add "title" --role executor
 yuva worker next --role executor
 yuva worker boot --role tester --cli claude     # Boot an AI CLI as a looping worker
@@ -103,6 +107,17 @@ yuva task done <id> --summary "..."
 yuva loop run "add auth with tests"   # Plans, builds, verifies, replans
 yuva loop doctor                      # Which installed AI CLIs work headlessly
 yuva loop stop                        # Stop the loop
+
+# Design system (compiled, not hand-written)
+yuva design show                 # Print the solved palette, write nothing
+yuva design init --from '#2d6a4f'  # Compile tokens.css + the contract
+yuva design verify               # Re-measure tokens.css, detect hand-edits
+yuva design preview              # Fixture page for `gate visual` to audit
+
+# Components (vendored source, not a dependency)
+yuva ui list                     # Every component available
+yuva ui detect                   # What would be emitted here, and the evidence
+yuva ui add button dialog        # Source + styles + C1-C12 contract + tests
 
 # Tokens
 yuva tokens profile              # Frozen vs per-task tokens in a work package
@@ -188,12 +203,12 @@ runtime half is gitignored.
 
 ```
 .yuva/                COMMIT THIS
-  config.json         tool, model, gate, visual and e2e configuration
-  agents.md           agent index
-  prompts/            your custom agent prompts
-  standards/          designsystem.md, componentcontracts.md, frontendstandards.md
-  templates/          tokens.css, design-contract.json, component-contract.md, e2e.config.ts
-  gates/              your custom quality gates
+  config.json         created by init - tool, model, gate, visual and e2e configuration
+  agents.md           created by init - agent index
+  standards/          created by init - designsystem.md, componentcontracts.md, frontendstandards.md
+  templates/          created by init - tokens.css, design-contract.json, component-contract.md, e2e.config.ts
+  prompts/            yours, optional - custom agent prompts that override the packaged ones
+  gates/              yours, optional - custom quality gates
   run/                gitignored - regenerated at runtime
     tasks/            task bus records
     workers/          worker registrations
@@ -210,17 +225,28 @@ workers may not write beneath `.yuva/`: `docs/product-brief.md`,
 
 `yuva init` adds a single `.yuva/run/` line to `.gitignore`.
 
+`standards/` and `templates/` are installed by `init` because the agents are
+told to read them *by path* - the design chain instructs the model to read
+`.yuva/standards/designsystem.md` before writing any UI. They are yours to edit
+once installed: `yuva update` adds only what is missing and never overwrites a
+file you changed. `yuva doctor` fails if any of them is absent, because a
+missing standard does not fail loudly on its own - the model skips the read or
+invents the standard, and the generic UI the chain exists to prevent ships
+anyway.
+
 Upgrading from v2.1 or earlier? `yuva upgrade` moves `.aiautomations/` into
 `.yuva/`, relocates runtime state into `.yuva/run/`, and fixes `.gitignore`.
 Until you run it, the old locations keep working.
 
 ## Protected Files
 
-These files are **never** modifiable by AI workers:
+These files are **never** modifiable by AI workers (the canonical list is
+`PROTECTED_PATTERNS` in `lib/prompt-enforcer.ts`):
 
 ```
-.yuva/  .session/  .aiautomations/  AGENTS.md  CLAUDE.md
-.claude/  .cursor/  package-lock.json  yarn.lock
+.yuva/  .session/  .aiautomations/  AGENTS.md  CLAUDE.md  GEMINI.md
+.claude/  .cursor/  .windsurfrules  .github/copilot-instructions.md
+package-lock.json  yarn.lock  pnpm-lock.yaml
 ```
 
 If the AI touches any of these, its task is automatically rejected. The
@@ -237,7 +263,7 @@ The package is TypeScript. Source lives in `bin/`, `lib/` and `index.ts`;
 npm install
 npm run build            # tsc -> dist/ (with type declarations)
 npm run typecheck        # strict, tests included
-npm test                 # builds first, then 805 tests
+npm test                 # builds first, then 1000 tests
 npm run lint
 ```
 

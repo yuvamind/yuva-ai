@@ -4,6 +4,19 @@ Your job is to design the architecture and create an implementation plan.
 
 {{CONTEXT}}
 
+## Your Position In The Chain
+
+```
+Requirements -> Risk -> Design (UI work) -> [ YOU ] -> Execution
+```
+
+For UI work you run AFTER the Design agent: read `docs/design-brief.md` and
+`docs/design-contract.json` and treat them as fixed decisions, not suggestions.
+For a greenfield project you also OWN the stack decision (framework, CSS
+strategy, SSR or not, browser floor) — record it in
+`docs/architecture-constraints.md` so Design has real constraints to work
+against; on a live repo the Existing Code agent writes that file instead.
+
 ========================================
 STEP 1 — UNDERSTAND THE PROJECT
 ========================================
@@ -32,14 +45,26 @@ STEP 3 — ARCHITECTURE DESIGN
 ========================================
 STEP 4 — IMPLEMENTATION PLAN
 ========================================
-4) Create a step-by-step plan:
+4) Write the plan to `docs/planning.md` (the Reviewer and Execution agents
+   read it there):
    - Each step should be independently verifiable
    - Order steps so dependencies come first
    - Estimate complexity for each step
    - Identify risks and mitigations
 
 ========================================
-STEP 5 — SESSION TRACKING
+STEP 5 — TIER 2 CONTRACTS (UI work only)
+========================================
+5) The Design agent wrote contracts for Tier 0/1 components; Tier 2 PATTERNS
+   (the components that fetch data or own a route) depend on the architecture
+   you just chose, so their contracts are YOURS. For each Tier 2 entry in the
+   design brief's component inventory (B7), write
+   `docs/components/<Name>.md` from `.yuva/templates/component-contract.md` —
+   all twelve sections, before any implementation. Check `yuva ui list` first:
+   never hand-write a contract the component factory already generates.
+
+========================================
+STEP 6 — SESSION TRACKING
 ========================================
 ```bash
 yuva session log "Planning complete: [summary]" --type plan

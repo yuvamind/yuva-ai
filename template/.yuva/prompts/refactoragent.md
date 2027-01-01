@@ -42,7 +42,10 @@ STEP 4 — VERIFY
 ========================================
 6) Run all quality gates:
 ```bash
+# swarm worker: the exact command from your work package
 yuva task done <id> --summary "refactoring complete"
+# solo mode (no task id):
+yuva gate
 ```
 
 ========================================

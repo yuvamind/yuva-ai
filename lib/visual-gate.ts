@@ -513,6 +513,8 @@ function writeReport(outDir: string, { cfg, findings, screenshots, verdict, page
     '- [ ] Does spacing group related things and separate unrelated ones?',
     '- [ ] Does the layout use more than one archetype, or is it stacked centered rows?',
     '- [ ] Does type hierarchy read at a glance, squinting?',
+    '- [ ] Pick an edge and track it down the page — does anything drift by a few pixels?',
+    '- [ ] Does the density match what `docs/design-brief.md` specifies, not a guess?',
     '- [ ] Do loading / empty / error states exist and look as considered as the happy path?',
     '- [ ] Is the signature detail from `docs/design-brief.md` actually present?',
     '- [ ] At 320px (the floor, not 375), is anything cramped, clipped, or overlapping?',

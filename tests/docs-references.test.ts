@@ -1,5 +1,7 @@
 import { GATE_ORDER } from '../lib/gate-runner';
 import * as P from '../lib/paths';
+import { AGENTS, visibleAgents, SWARM_ROLES } from '../lib/agent-manifest';
+import { getAgentsMdContent } from '../lib/native-configs';
 /**
  * Reference hygiene for the shipped docs.
  *
@@ -50,7 +52,7 @@ const EXTERNAL_OR_GENERATED = new Set([
   '.yuva/config.json', '.yuva/gates/', 'package.json', 'package-lock.json',
   'tsconfig.json', 'vitest.config.js', 'eslint.config.js', '.env.example',
   // `yuva init` writes these native config files into the target project
-  'CLAUDE.md', 'GEMINI.md', 'AGENTS.md',
+  'CLAUDE.md', 'GEMINI.md', 'AGENTS.md', '.github/copilot-instructions.md',
   // generated into .yuva/run/visual/<timestamp>/ by the visual gate
   'report.md',
 ]);
@@ -130,14 +132,7 @@ const VALID_SESSION_SUBS = new Set(
   [...sessionSource.matchAll(/case '([a-z0-9-]+)':/g)].map(m => m[1]),
 );
 
-const agentSource = fs.readFileSync(path.join(ROOT, 'lib', 'commands', 'agent.ts'), 'utf8');
-const AGENT_MAP_BLOCK = agentSource.slice(
-  agentSource.indexOf('const AGENT_MAP'),
-  agentSource.indexOf('const AGENT_DESCRIPTIONS'),
-);
-const VALID_AGENT_NAMES = new Set(
-  [...AGENT_MAP_BLOCK.matchAll(/'([a-z0-9]+)':/g)].map(m => m[1]),
-);
+const VALID_AGENT_NAMES = new Set(AGENTS.map(a => a.name));
 
 /** Extract `yuva <command> [sub]` invocations from backticks and code fences. */
 function extractCommands(text: string) {
@@ -201,20 +196,64 @@ describe('shipped docs reference real CLI commands', () => {
 });
 
 describe('every agent named in the docs resolves to a prompt file', () => {
-  it('agent.js AGENT_MAP points at files that exist', () => {
+  it('every manifest entry points at a prompt file that ships', () => {
     const missing = [];
-    for (const name of VALID_AGENT_NAMES) {
-      const match = AGENT_MAP_BLOCK.match(new RegExp(`'${name}':\\s*'([^']+)'`));
-      if (!match) continue;
-      const file = path.join(TEMPLATE, '.yuva', 'prompts', match[1]);
-      if (!fs.existsSync(file)) missing.push(`${name} -> ${match[1]}`);
+    for (const agent of AGENTS) {
+      const file = path.join(TEMPLATE, '.yuva', 'prompts', agent.file);
+      if (!fs.existsSync(file)) missing.push(`${agent.name} -> ${agent.file}`);
     }
-    expect(missing, `AGENT_MAP entries with no prompt file: ${missing.join(', ')}`).toEqual([]);
+    expect(missing, `manifest entries with no prompt file: ${missing.join(', ')}`).toEqual([]);
+  });
+
+  it('every shipped prompt file is in the manifest', () => {
+    const known = new Set(AGENTS.map(a => a.file));
+    const shipped = fs.readdirSync(path.join(TEMPLATE, '.yuva', 'prompts')).filter(f => f.endsWith('.md'));
+    const orphans = shipped.filter(f => !known.has(f));
+    expect(orphans, `prompt files no agent name resolves to: ${orphans.join(', ')}`).toEqual([]);
   });
 
   it('includes the design and visualqa agents', () => {
     expect(VALID_AGENT_NAMES.has('design')).toBe(true);
     expect(VALID_AGENT_NAMES.has('visualqa')).toBe(true);
+  });
+
+  it('the design chain can run as swarm roles', () => {
+    expect(Object.keys(SWARM_ROLES)).toEqual(
+      expect.arrayContaining(['design', 'executor', 'tester', 'security', 'reviewer', 'e2e', 'visualqa', 'debugger']),
+    );
+  });
+});
+
+describe('the agent tables stay in step with the manifest', () => {
+  const read = (...p: string[]) => fs.readFileSync(path.join(...p), 'utf8');
+
+  it('template/AGENTS.md is exactly what `yuva init` writes', () => {
+    expect(read(TEMPLATE, 'AGENTS.md')).toBe(getAgentsMdContent());
+  });
+
+  it('.yuva/agents.md lists every visible agent with its command', () => {
+    const doc = read(TEMPLATE, '.yuva', 'agents.md');
+    const missing = visibleAgents().filter(a => !doc.includes(`yuva agent show ${a.name}`));
+    expect(missing.map(a => a.name), 'agents absent from .yuva/agents.md').toEqual([]);
+  });
+
+  it('orchestrator.md lists every visible agent with its command', () => {
+    const doc = read(TEMPLATE, '.yuva', 'prompts', 'orchestrator.md');
+    const missing = visibleAgents().filter(a => !doc.includes(`yuva agent show ${a.name}`));
+    expect(missing.map(a => a.name), 'agents absent from orchestrator.md').toEqual([]);
+  });
+
+  it('README lists every visible agent', () => {
+    const doc = read(ROOT, 'README.md');
+    const missing = visibleAgents().filter(a => !doc.includes(`\`${a.name}\``));
+    expect(missing.map(a => a.name), 'agents absent from README').toEqual([]);
+  });
+});
+
+describe('markdown integrity', () => {
+  it.each(DOC_FILES.map(f => [rel(f), f]))('%s has balanced code fences', (_name, file) => {
+    const fences = fs.readFileSync(file, 'utf8').split('\n').filter(l => /^\s*```/.test(l));
+    expect(fences.length % 2, `${rel(file)} has an odd number of \`\`\` fences — a stray one corrupts everything after it`).toBe(0);
   });
 });
 

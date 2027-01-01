@@ -664,7 +664,19 @@ function collectObservations(): Observations {
       if (m && m[1] === m[2] && m[2] === m[3]) flatShadows.add(shadow);
     }
 
-    if (cs.cursor === 'pointer' && !SEMANTIC.has(el.tagName) && !el.getAttribute('role')) {
+    // `cursor` is an INHERITED property, so a correct `<button><span>Label</span>`
+    // gives the span a computed `pointer` too. Counting that flagged every
+    // properly-built control in the codebase -- measured on a real Button with a
+    // label span and an icon-only close button, twelve false positives on one
+    // page. The concern this rule exists for is a non-semantic element made to
+    // look clickable ON ITS OWN, so an element inside a real control is not it.
+    // This narrows a false positive; it does not lower the bar.
+    if (
+      cs.cursor === 'pointer' &&
+      !SEMANTIC.has(el.tagName) &&
+      !el.getAttribute('role') &&
+      !el.closest('button, a, input, select, textarea, summary, label, [role]')
+    ) {
       pointerNonSemantic++;
     }
 
